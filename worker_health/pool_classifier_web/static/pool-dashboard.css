@@ -1,0 +1,127 @@
+body {
+    --dashboard-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --dashboard-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    --dashboard-text: #e4e9ed;
+    --dashboard-muted: #acb7c0;
+    --dashboard-axis: #c5d0d8;
+    --dashboard-accent: #8bc9fa;
+    --dashboard-panel: #17191c;
+    --dashboard-border: #3c454e;
+    --dashboard-chart-width: 80rem;
+    color: var(--dashboard-text);
+    font: .875rem/1.45 var(--dashboard-sans);
+}
+
+h1, h2, h3, .site-title {
+    color: var(--dashboard-text);
+    font-weight: 650;
+}
+
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1rem; }
+
+.site-title, .pool-name, .pool-provisioner, .pool-id, td, .hm-grid th:not(.hm-worker-hdr),
+.pool-summary-metrics dd, .task-outcome-rate, .task-outcome-stats dd,
+.util-card strong, .source-axis-label, .lag-chart text, .lag-hm-label:not(.lag-hm-day),
+li.bad strong, .failure-streak, #hm-tip .tip-worker, .footer {
+    font-family: var(--dashboard-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.pool-overview .site-title, #pools-table td:nth-child(2), td.failure-severity {
+    font-family: var(--dashboard-sans);
+}
+
+.pool-name { font-size: 1em; font-weight: 650; }
+.disabled-row .pool-name, .disabled-row td { color: var(--dashboard-muted); }
+
+p.gen, .footer, .muted, .no-data, .pool-provisioner, .disabled-label, .disabled-reason,
+.mode-listed, .os-filters .label, .menu-popover .current, .pool-summary-metrics dt,
+.tz-toggle .label, .tz-toggle .interval, .availability-note, .recent-failures-empty,
+.recent-failures-table .failure-counts, .task-outcome-window, .task-outcome-rate-label,
+.task-outcome-stats dt, .util-detail, .util-timeline-legend, .lag-legend, .lag-compact,
+.lag-hm-label, .source-axis-label, .hm-grid th, .hm-copy, .hm-legend,
+#hm-tip .tip-period, #hm-tip .tip-dim {
+    color: var(--dashboard-muted);
+}
+
+.lag-cell .lag-line-item { opacity: 1; color: var(--dashboard-muted); }
+.lag-cell[data-sort-mode='7d'] .lag-seven-day,
+.lag-cell[data-sort-mode='peak'] .lag-peak { color: var(--dashboard-text); }
+
+th { color: var(--dashboard-muted); }
+th[data-sort='asc']::after, th[data-sort='desc']::after,
+.footnote-ref, .footnote-ref:visited, .footnote-marker,
+.page-nav a, .page-nav a:visited, .menu-popover a {
+    color: var(--dashboard-accent);
+}
+
+:is(.metric-window, .tz-toggle, .recent-failures-controls, .util-timeline-controls, .source-controls) button {
+    color: var(--dashboard-muted);
+}
+
+:is(.metric-window, .tz-toggle, .recent-failures-controls, .util-timeline-controls, .source-controls)
+button:is(.active, :hover), .os-filters .chip.active {
+    color: var(--dashboard-accent);
+}
+
+.os-filters .chip.active {
+    background: #192d3d;
+    border-color: #507b9a;
+}
+
+.warn, .util-stale-icon, .quarantine, #hm-tip .tip-high { color: #ffc36a; }
+.lag-yellow { color: #ebd77e; }
+.bad, #hm-tip .tip-critical { color: #ff8084; }
+.ok, #hm-tip .tip-ok { color: #75d697; }
+.hm-copy.copied { color: #75d697; }
+li.bad:has(.failure-streak) { color: var(--dashboard-text); }
+li.bad .failure-streak { color: #ff8084; }
+
+.lag-chart-wrap, .source-chart, .job-family-trend canvas, .lag-heatmap-wrap, .util-timeline-wrap, .hm-wrap {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--dashboard-chart-width);
+    padding: .65rem;
+    border: 1px solid var(--dashboard-border);
+    border-radius: .45rem;
+    background: var(--dashboard-panel);
+}
+
+.lag-heatmap { margin-top: 0; }
+.job-family-trend canvas { padding: 0; }
+.source-axis-label { color: var(--dashboard-axis); }
+.lag-chart text { fill: var(--dashboard-axis); }
+.lag-chart text[fill='#f77'] { fill: #ff8084; }
+
+/* Presentation attributes also appear in charts rendered from stored HTML. */
+.lag-chart [stroke='#f90'] { stroke: var(--dashboard-accent); }
+.lag-chart [fill='#f90'] { fill: var(--dashboard-accent); }
+.lag-legend .lag-line[style='border-color:#f90'] { border-color: var(--dashboard-accent) !important; }
+
+.util-grid, .job-family-trend, .job-suite-explorer:not([hidden]) {
+    max-width: var(--dashboard-chart-width);
+}
+
+.task-outcome-card, .util-card {
+    background: var(--dashboard-panel);
+    border-radius: .45rem;
+}
+
+.task-outcome-card, .util-card.incomplete { border-color: var(--dashboard-border); }
+
+#job-families .job-suite-list button:is(:hover, [aria-pressed='true']) { background: #192d3d; }
+#job-families .job-suite-list button[aria-pressed='true'] {
+    color: var(--dashboard-accent);
+    box-shadow: inset 3px 0 var(--dashboard-accent);
+}
+.job-suite-list button span:last-child { font-family: var(--dashboard-mono); }
+
+@media (max-width: 54rem) {
+    .hm-wrap { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 48rem) {
+    .site-header { flex-wrap: wrap; align-items: center; gap: .65rem 1rem; }
+    .site-title { overflow-wrap: anywhere; }
+}

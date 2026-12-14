@@ -61,8 +61,9 @@
   .footer { margin: 2rem 0 1rem; color: #555; font-size: .8em; text-align: center; }
   {{ navigation_styles() }}
 </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pool-dashboard.css') }}">
 </head>
-<body>
+<body class="pool-overview">
 {{ navigation("Overview", show_admin_navigation) }}
 
 <div id="os-filters" class="os-filters"><span class="label">OS:</span></div>
@@ -84,8 +85,7 @@
     {% for row in pools %}
     <tr data-os="{{ row.os }}"{% if not row.pool.enabled %} class="disabled-row"{% endif %}>
       <td>
-        <a class="pool-name" href="/pools/{{ row.pool.provisioner }}/{{ row.pool.worker_type }}"
-          {% if not row.pool.enabled %}style="color:#555"{% endif %}>{{ row.pool.worker_type }}</a>
+        <a class="pool-name" href="/pools/{{ row.pool.provisioner }}/{{ row.pool.worker_type }}">{{ row.pool.worker_type }}</a>
         <br><span class="pool-provisioner">{{ row.pool.provisioner }}</span>
         {% if not row.pool.enabled %}<span class="disabled-label"> — disabled</span>{% endif %}
         {% if not row.pool.enabled and row.pool.reason %}<br><span class="disabled-reason">{{ row.pool.reason }}</span>{% endif %}

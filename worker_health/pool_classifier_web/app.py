@@ -18,7 +18,7 @@ from threading import Lock
 from time import monotonic
 from datetime import datetime, timedelta, timezone
 
-from flask import Flask, Response, abort, jsonify, render_template, request
+from flask import Flask, Response, abort, jsonify, render_template, request, url_for
 from psycopg import OperationalError
 from psycopg_pool import PoolTimeout
 
@@ -1415,14 +1415,15 @@ def create_app() -> Flask:
             abort(404)
         if not pool.enabled:
             reason_html = f"<p><strong>Reason:</strong> {pool.reason}</p>" if pool.reason else ""
+            stylesheet_url = url_for("static", filename="pool-dashboard.css")
             return Response(
                 f"<!DOCTYPE html><html><head><meta charset='utf-8'>"
                 f"<link rel='icon' href='/static/favicon.svg' type='image/svg+xml'>"
                 f"<title>{pool.worker_type} — disabled</title>"
-                f"<style>body{{font-family:monospace;background:#111;color:#ccc;padding:1.5rem}}"
-                f"h1{{color:#f90}}a{{color:#888}}</style></head><body>"
+                f"<style>body{{background:#111;padding:1.5rem}}a{{color:#8bc9fa}}</style>"
+                f"<link rel='stylesheet' href='{stylesheet_url}'></head><body>"
                 f"<p><a href='/'>← back</a></p>"
-                f"<h1>{pool.worker_type}</h1>"
+                f"<h1 class='pool-id'>{pool.worker_type}</h1>"
                 f"<p>This pool is <strong>disabled</strong> and is not being classified.</p>"
                 f"{reason_html}"
                 f"</body></html>",
@@ -1437,6 +1438,11 @@ def create_app() -> Flask:
                 detail_html,
                 navigation_html(f"{provisioner}/{worker_type}"),
             )
+            if 'id="pool-dashboard-styles"' not in detail_html:
+                stylesheet_url = url_for("static", filename="pool-dashboard.css")
+                detail_html = detail_html.replace(
+                    "</head>", f'<link rel="stylesheet" href="{stylesheet_url}"></head>', 1,
+                )
             detail_html = detail_html.replace('<p class="footer">Generated: ', '<p class="footer">data from ', 1)
             detail_html = detail_html.replace('<p class="footer">generated on ', '<p class="footer">data from ', 1)
             if metadata["stale"]:

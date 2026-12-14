@@ -93,7 +93,7 @@ export function createJobFamilyTrend(root) {
         context.font = "12px monospace";
         context.textBaseline = "middle";
         context.textAlign = "right";
-        context.fillStyle = "#bbb";
+        context.fillStyle = getComputedStyle(canvas).getPropertyValue("--dashboard-axis").trim() || "#c5d0d8";
         context.strokeStyle = "#373737";
         context.lineWidth = 1;
         for (let tick = 0; tick <= Math.round(ceiling / step); tick++) {

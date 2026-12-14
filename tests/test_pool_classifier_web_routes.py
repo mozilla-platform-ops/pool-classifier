@@ -228,7 +228,7 @@ def test_pool_html_serves_complete_snapshot_without_constructing_a_classifier(mo
             "generated_at": "2026-07-31T12:01:00+00:00",
             "payload": {
                 "detail_html": (
-                    '<html><body><header class="site-header"><nav class="menu-popover" '
+                    '<html><head></head><body><header class="site-header"><nav class="menu-popover" '
                     'aria-label="Global navigation"><a href="/">Overview</a></nav></header>'
                     'saved detail<p class="footer">generated on test</p></body></html>'
                 ),
@@ -244,6 +244,7 @@ def test_pool_html_serves_complete_snapshot_without_constructing_a_classifier(mo
 
     assert b"saved detail" in response.data
     assert b"data from test" in response.data
+    assert b'<link rel="stylesheet" href="/static/pool-dashboard.css"></head>' in response.data
     assert b'href="/admin">Admin</a>' not in response.data
     assert response.headers["X-Pool-Classifier-Snapshot-Source"] == "2026-07-31T12:00:00+00:00"
 

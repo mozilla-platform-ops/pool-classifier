@@ -33,6 +33,7 @@ from worker_health.pool_classifier_web.task_run_evidence import QUEUE_STATES
 from worker_health.utils import human_delta
 
 TC_REQUEST_TIMEOUT = 30  # seconds; SDK has no built-in timeout
+POOL_DASHBOARD_STYLES = Path(__file__).with_name("pool_classifier_web") / "static" / "pool-dashboard.css"
 type TaskJobMetadata = tuple[JobSource, str | None, str | None, bool]
 
 
@@ -2046,6 +2047,7 @@ class PoolClassifier:
             '<html lang="en">',
             "<head>",
             '<meta charset="utf-8">',
+            '<meta name="viewport" content="width=device-width, initial-scale=1">',
             '<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">',
             f"<title>Pool Classifier: {self.provisioner}/{self.worker_type}</title>",
             "<style>",
@@ -2150,6 +2152,9 @@ class PoolClassifier:
             "  .lag-heatmap-wrap { overflow-x:auto; max-width:80rem; } .lag-heatmap { display:grid; grid-template-columns:1.75rem repeat(24, minmax(1.35rem, 1fr)); gap:3px; min-width:42rem; margin-top:.6rem; }",
             "  .lag-hm-label { color:#777; font-size:.72em; text-align:center; } .lag-hm-day { text-align:left; padding-right:.2rem; align-self:center; } .lag-hm-cell { height:1rem; border:0; border-radius:2px; cursor:default; outline:1px solid #111; } .lag-hm-cell.insufficient { background:repeating-linear-gradient(135deg,#333 0,#333 4px,#222 4px,#222 8px) !important; } .lag-hm-cell:hover { filter:brightness(1.25); outline-color:#aaa; } .lag-hm-cell.lag-linked-hover { box-shadow:inset 0 0 0 2px #fff; filter:brightness(1.35); position:relative; z-index:1; }",
             navigation_styles,
+            "</style>",
+            '<style id="pool-dashboard-styles">',
+            POOL_DASHBOARD_STYLES.read_text(encoding="utf-8"),
             "</style>",
             "</head>",
             "<body>",
@@ -2302,13 +2307,14 @@ class PoolClassifier:
                     (datetime.now(timezone.utc) - datetime.fromisoformat(last_iso)).total_seconds() if last_iso else 0
                 )
                 if last_age > 7 * 86400:
-                    last_style = ' style="color:#666"'
+                    last_style = ' class="muted"'
                 elif last_age > 3 * 86400:
                     last_style = ' style="color:#ccc"'
                 else:
                     last_style = ""
                 parts.append(
-                    f'  <li class="bad"><strong>{tc_link(wid)}</strong>: {w["consecutive_failures"]} consecutive failures '
+                    f'  <li class="bad"><strong>{tc_link(wid)}</strong>: '
+                    f'<span class="failure-streak">{w["consecutive_failures"]} consecutive failures</span> '
                     f"({w.get('last_failure_category', '?')}) — SR: {sr_display} — "
                     f"<span{last_style}>last: {fmt_relative(last_iso)}</span>{q_badge}</li>",
                 )
