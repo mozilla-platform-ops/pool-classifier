@@ -164,6 +164,35 @@ tr.alert td, table:not(.hm-grid) tr.alert:hover td { background: var(--dashboard
 }
 .job-suite-list button span:last-child { font-family: var(--dashboard-mono); }
 
+.chart-tooltip {
+    position: fixed;
+    z-index: 10;
+    width: max-content;
+    max-width: min(25rem, calc(100vw - 1rem));
+    max-height: calc(100vh - 1rem);
+    overflow: auto;
+    box-sizing: border-box;
+    padding: .65rem .75rem;
+    border: 1px solid var(--dashboard-border);
+    border-radius: .4rem;
+    background: var(--dashboard-panel);
+    color: var(--dashboard-text);
+    box-shadow: 0 .5rem 1.5rem #000a;
+    font-size: .85rem;
+}
+
+.chart-tooltip-heading { margin: 0; padding-bottom: .35rem; border-bottom: 1px solid var(--dashboard-border); font-weight: 650; }
+.chart-tooltip-rows { display: grid; gap: .12rem; margin: .35rem 0 0; }
+.chart-tooltip-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .85rem; padding: .12rem .3rem; border-radius: .2rem; }
+.chart-tooltip-row dt { overflow-wrap: anywhere; }
+.chart-tooltip-row dd { margin: 0; font-family: var(--dashboard-mono); text-align: right; }
+.chart-tooltip-row.active { background: var(--dashboard-selected); font-weight: 650; }
+.chart-tooltip-note { margin: .35rem 0 0; color: var(--dashboard-muted); white-space: pre-line; overflow-wrap: anywhere; }
+.chart-tooltip-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lag-inspection-guide { stroke: var(--dashboard-series-secondary); pointer-events: none; }
+.lag-chart:focus-visible, .lag-hm-cell:focus-visible, .job-family-trend canvas:focus-visible,
+.util-timeline .util-hour:focus-visible { outline: 2px solid var(--dashboard-accent); outline-offset: 1px; }
+
 @media (max-width: 54rem) {
     .hm-wrap { grid-template-columns: minmax(0, 1fr); }
 }

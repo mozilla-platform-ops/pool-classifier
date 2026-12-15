@@ -768,7 +768,9 @@ def test_start_lag_dashboard_links_trend_and_heatmap_hover(tmp_path):
 
     assert "const lagKey" in html
     assert "data-lag-key" in html
+    assert "data-lag-bucket" in html
     assert "bindLagHover();" in html
+    assert "import('/static/start-lag-inspection.js')" in html
     assert "let startLagData = null;" in html
     assert "formatLagRenderedTimes" in html
     assert "formatLagTime(b.start_at)" in html
@@ -778,6 +780,7 @@ def test_start_lag_dashboard_links_trend_and_heatmap_hover(tmp_path):
     assert "localStorage.getItem(TIMEZONE_STORAGE_KEY)" in html
     assert "setTimezone(initialTimezone);" in html
     assert ".lag-hm-cell.lag-linked-hover" in html
+    assert ".lag-inspection-guide" in html
     assert "box-shadow:inset 0 0 0 2px #fff" in html
     assert '<h2 id="s-start-lag"><a href="#s-start-lag">Start Lag</a></h2>' in html
     assert "Observed scheduled-to-start time for terminal task runs." in html
@@ -915,10 +918,12 @@ def test_utilization_timeline_explains_incomplete_coverage_with_break_diagnostic
     assert "${group.length} workers" in html
     assert "windows: ${previous} → ${current}; overlap: ${overlap}" in html
     assert "No retained coverage-break event explains this gap." in html
-    assert "Coverage: ${bucket.coverage_pct.toFixed(1)}%" in html
+    assert "label: 'Coverage', value: bucket.coverage_pct.toFixed(1) + '%'" in html
+    assert "tooltips.bindChartMark(cell, () => ({heading: heading(), rows, note}))" in html
+    assert "utilizationFallbackTitles.set(cell, fallback)" in html
     assert "function updateUtilFreshness()" in html
     assert "function updateUtilizationTimelineTimes()" in html
-    assert "new MutationObserver(updateUtilizationTimelineTimes)" in html
+    assert "for (const [cell, title] of utilizationFallbackTitles) cell.title = title();" in html
     assert "updateUtilFreshness();" in html
     assert "updateUtilizationTimelineTimes();" in html
 

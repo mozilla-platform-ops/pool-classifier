@@ -1,3 +1,5 @@
+import { hideChartTooltip, leaveChartTooltip, showChartTooltip } from "./chart-tooltip.js";
+
 const secondaryColors = ["#8896a5", "#ad9cc7", "#79aaa0", "#738fb5", "#bdc6ce"];
 
 const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
@@ -19,14 +21,12 @@ export function createJobFamilyTrend(root) {
         <canvas tabindex="0" aria-label="Worker activity by suite. Use the arrow keys to inspect time buckets."
             aria-describedby="job-family-trend-coverage"></canvas>
         <ul class="job-family-trend-legend" aria-label="Suites shown in the chart"></ul>
-        <p class="gen" id="job-family-trend-coverage">Runs appear after finishing. Dashed lines and open dots indicate incomplete collection coverage.</p>
-        <p class="gen job-family-trend-inspection" aria-live="polite"></p>`;
+        <p class="gen" id="job-family-trend-coverage">Runs appear after finishing. Dashed lines and open dots indicate incomplete collection coverage.</p>`;
     const canvas = root.querySelector("canvas");
     const context = canvas.getContext("2d");
     if (!context) return null;
     const legend = root.querySelector("ul");
     const sizeLabel = root.querySelector("[data-bucket-size]");
-    const inspection = root.querySelector(".job-family-trend-inspection");
     let trend;
     let suites = [];
     let visibleSuites = [];
@@ -39,27 +39,37 @@ export function createJobFamilyTrend(root) {
     const gridColor = theme.getPropertyValue("--dashboard-grid").trim() || "#30363e";
     const colorOf = suite => suite === selected ? accent : secondaryColors[visibleSuites.indexOf(suite)];
 
-    function inspect(index, announce = false) {
-        focusedBin = index;
-        inspection.setAttribute("aria-live", announce ? "polite" : "off");
-        if (index === null) {
-            inspection.textContent = "";
-        } else {
-            const bucket = trend.buckets[index];
-            const covered = bucket.covered;
-            const start = new Date(bucket.start_at);
-            const end = new Date(start.getTime() + trend.bucket_seconds * 1000);
-            const details = visibleSuites.flatMap(suite => {
-                const seconds = bucket.worker_seconds[suite] ?? 0;
-                return covered || seconds > 0 ? [`${suite} ${number.format(seconds / trend.bucket_seconds)}`] : [];
-            });
-            inspection.textContent = [
-                `${dateLabel.format(start)}–${timeLabel.format(end)} UTC`,
-                ...details,
-                ...(!covered ? ["Incomplete collection coverage"] : []),
-            ].join(" · ");
+    function inspect(index, point, announce = false) {
+        if (index !== focusedBin) {
+            focusedBin = index;
+            draw();
         }
-        draw();
+        const bucket = trend.buckets[index];
+        const start = new Date(bucket.start_at);
+        const end = new Date(start.getTime() + trend.bucket_seconds * 1000);
+        const rows = visibleSuites.map(label => {
+            const seconds = bucket.worker_seconds[label] ?? 0;
+            const value = bucket.covered || seconds > 0 ? number.format(seconds / trend.bucket_seconds) : "—";
+            return { label, value, current: label === selected };
+        });
+        const rect = canvas.getBoundingClientRect();
+        const canvasTop = rect.top + canvas.clientTop;
+        const positions = [selected, ...visibleSuites.filter(suite => suite !== selected)]
+            .map(suite => axis.seriesY(bucket, suite)).filter(y => y !== null);
+        let bucketY = positions[0] ?? axis.bottom;
+        if (point && positions.length) {
+            const pointerY = point.clientY - canvasTop;
+            bucketY = positions.reduce((closest, y) => Math.abs(y - pointerY) < Math.abs(closest - pointerY) ? y : closest);
+        }
+        showChartTooltip(canvas, {
+            heading: `${dateLabel.format(start)}–${dateLabel.format(end)} UTC`,
+            rows,
+            note: bucket.covered ? "" : "Incomplete collection coverage",
+            point: { clientX: rect.left + canvas.clientLeft + axis.x(index), clientY: canvasTop + bucketY },
+            key: `${index}:${point ? 'pointer' : 'keyboard'}`,
+            announce,
+            onHide() { focusedBin = null; draw(); },
+        });
     }
 
     function draw() {
@@ -78,12 +88,16 @@ export function createJobFamilyTrend(root) {
         const bottom = height - 27;
         const bucketWidth = (right - left) / buckets.length;
         const x = index => left + (index + .5) * bucketWidth;
-        axis = { left, bucketWidth };
         const peak = Math.max(1, trend.scale_peak_workers);
         const magnitude = 10 ** Math.floor(Math.log10(peak / 4));
         const step = magnitude * [1, 2, 2.5, 5, 10].find(factor => factor * magnitude >= peak / 4);
         const ceiling = step * Math.ceil(peak / step);
         const y = workers => bottom - workers * (bottom - top) / ceiling;
+        const seriesY = (bucket, suite) => {
+            const seconds = bucket.worker_seconds[suite] ?? 0;
+            return bucket.covered || seconds > 0 ? y(seconds / bucketSeconds) : null;
+        };
+        axis = { left, bucketWidth, bottom, x, seriesY };
         const narrow = width < 520;
 
         context.font = "12px monospace";
@@ -132,10 +146,7 @@ export function createJobFamilyTrend(root) {
             context.strokeStyle = color;
             context.fillStyle = color;
             context.lineWidth = suite === selected ? 2.75 : 1.6;
-            const points = buckets.map(bucket => {
-                const seconds = bucket.worker_seconds[suite] ?? 0;
-                return bucket.covered || seconds > 0 ? y(seconds / bucketSeconds) : null;
-            });
+            const points = buckets.map(bucket => seriesY(bucket, suite));
             for (const incomplete of [false, true]) {
                 context.setLineDash(incomplete ? [5, 4] : []);
                 context.beginPath();
@@ -175,22 +186,23 @@ export function createJobFamilyTrend(root) {
             item.classList.toggle("selected", name === suite);
             legend.append(item);
         }
-        inspect(focusedBin);
+        hideChartTooltip(canvas);
+        draw();
     }
 
     function pointAt(event) {
         if (!axis) return;
-        const offset = event.clientX - canvas.getBoundingClientRect().left - axis.left;
+        const offset = event.clientX - canvas.getBoundingClientRect().left - canvas.clientLeft - axis.left;
         const index = Math.max(0, Math.min(trend.buckets.length - 1, Math.floor(offset / axis.bucketWidth)));
-        if (index !== focusedBin) inspect(index);
+        inspect(index, event);
     }
 
-    canvas.addEventListener("pointermove", pointAt);
-    canvas.addEventListener("pointerdown", pointAt);
-    canvas.addEventListener("pointerleave", () => inspect(null));
-    canvas.addEventListener("blur", () => inspect(null));
+    canvas.addEventListener("pointermove", event => { if (event.pointerType !== "touch") pointAt(event); });
+    canvas.addEventListener("pointerup", event => { if (event.pointerType === "touch") pointAt(event); });
+    canvas.addEventListener("pointerleave", event => { if (event.pointerType !== "touch") leaveChartTooltip(canvas); });
+    canvas.addEventListener("blur", () => hideChartTooltip(canvas));
     canvas.addEventListener("keydown", event => {
-        if (!trend || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+        if (!trend || !axis || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
         event.preventDefault();
         const last = trend.buckets.length - 1;
         const next = {
@@ -198,7 +210,7 @@ export function createJobFamilyTrend(root) {
             ArrowLeft: Math.max(0, (focusedBin ?? last + 1) - 1),
             ArrowRight: Math.min(last, (focusedBin ?? -1) + 1),
         };
-        inspect(next[event.key], true);
+        inspect(next[event.key], undefined, true);
     });
     new ResizeObserver(draw).observe(canvas);
 

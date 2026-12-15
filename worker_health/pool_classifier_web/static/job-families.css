@@ -49,11 +49,6 @@
     height: .18rem;
 }
 
-.job-family-trend-inspection {
-    min-height: 1.25em;
-    color: #ccc;
-}
-
 .job-suite-explorer:not([hidden]) {
     display: grid;
     grid-template-columns: minmax(12rem, 2fr) minmax(0, 3fr);

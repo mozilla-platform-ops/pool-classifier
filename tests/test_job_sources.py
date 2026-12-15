@@ -198,7 +198,7 @@ def test_job_family_report_clips_runs_and_reuses_task_metadata(tmp_path, monkeyp
     html = classifier.render_html()
     assert 'data-endpoint="/api/v1/pools/proj/worker/job-families"' in html
     assert '<div data-suite-explorer hidden></div>' in html
-    assert 'src="/static/job-families.js?v=4"' in html
+    assert 'src="/static/job-families.js?v=5"' in html
     assert 'data-range="3h"' in html and 'data-range="12h"' in html
 
     detail_url = "/pools/proj/worker/jobs-by-suite"
@@ -235,16 +235,12 @@ def test_task_source_chart_uses_accessible_colors_order_and_custom_tooltip(tmp_p
     assert "sourceTotals=new Map(sources.map(s=>[s,0]))" in html
     assert "displaySources=[...sources].sort((a,b)=>sourceTotals.get(b)-sourceTotals.get(a)||a.localeCompare(b))" in html
     assert "rows.map(b=>{const key=encodeURIComponent(`${d}:${b.source}`);tooltipDetails.set" in html
-    assert 'id="source-tooltip" class="source-tooltip" role="tooltip"' in html
-    assert ".source-tooltip-row.active { background:#2a3545" in html
-    assert "padding:.18rem .25rem .18rem .6rem" in html
-    assert "grid-template-columns:minmax(0,1fr) auto" in html
-    assert "font-variant-numeric:tabular-nums" in html
-    assert "max-height:calc(100vh - 1rem); overflow-y:auto" in html
+    assert "import('/static/chart-tooltip.js')" in html
+    assert "tooltips.bindChartMark(segment" in html
+    assert ".chart-tooltip-row.active" in html
     assert "fmtSourcePct=(tasks,total)" in html
-    assert "aria-describedby='source-tooltip'" in html
-    assert "segment.addEventListener('focus',show)" in html
-    assert "if(event.key==='Escape')hideSourceTooltip()" in html
+    assert "title='${esc(" in html
+    assert 'id="source-tooltip"' not in html
     assert "SOURCE_DAYS_KEY='pc-task-source-days'" in html
     assert "localStorage.getItem(SOURCE_DAYS_KEY)" in html
     assert "localStorage.setItem(SOURCE_DAYS_KEY,String(sourceDays))" in html
