@@ -804,11 +804,11 @@ def test_activity_heatmap_renders_unclassified_with_distinct_color(tmp_path):
         heatmap={"worker-1": {0: {"s": 0, "critical": 0, "high": 0, "low": 0, "unclassified": 1, "cats": {"unclassified": 1}}}},
     )
 
-    assert ".hm-sev-unclassified { background: #5b245f; }" in html
-    assert "#hm-tip .tip-unclassified { color: #c86ccd; }" in html
+    assert ".hm-sev-unclassified { background: #605376; }" in html
+    assert "--dashboard-unclassified: #b7a8ca" in html
     assert '"unclassified": "unclassified"' in html
     assert 'class="hm-cell hm-sev-unclassified"' in html
-    assert 'background:#5b245f"></span>unclassified' in html
+    assert 'class="hm-swatch hm-sev-unclassified"></span>unclassified' in html
 
     mixed_html = classifier._write_html(
         {},

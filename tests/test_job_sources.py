@@ -207,8 +207,8 @@ def test_task_source_chart_uses_accessible_colors_order_and_custom_tooltip(tmp_p
 
     html = classifier.render_html()
 
-    assert "const SOURCE_COLORS=['#56b4e9','#e69f00','#009e73'" in html
-    assert "source==='unknown'?'#777'" in html
+    assert "const SOURCE_COLORS=['#8bc9fa','#79aaa0','#738fb5'" in html
+    assert "source==='unknown'?'#65717b'" in html
     assert "sourceColors=new Map(sources.map" in html
     assert ".source-segment:focus-visible" in html
     assert "tabindex='0'" in html

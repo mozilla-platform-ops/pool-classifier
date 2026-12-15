@@ -1438,11 +1438,13 @@ def create_app() -> Flask:
                 detail_html,
                 navigation_html(f"{provisioner}/{worker_type}"),
             )
-            if 'id="pool-dashboard-styles"' not in detail_html:
-                stylesheet_url = url_for("static", filename="pool-dashboard.css")
-                detail_html = detail_html.replace(
-                    "</head>", f'<link rel="stylesheet" href="{stylesheet_url}"></head>', 1,
-                )
+            # Stored reports can outlive a stylesheet revision. Standalone
+            # exports retain the embedded copy for offline viewing.
+            detail_html = re.sub(r'<style id="pool-dashboard-styles">.*?</style>', '', detail_html, count=1, flags=re.DOTALL)
+            stylesheet_url = url_for("static", filename="pool-dashboard.css")
+            detail_html = detail_html.replace(
+                "</head>", f'<link rel="stylesheet" href="{stylesheet_url}"></head>', 1,
+            )
             detail_html = detail_html.replace('<p class="footer">Generated: ', '<p class="footer">data from ', 1)
             detail_html = detail_html.replace('<p class="footer">generated on ', '<p class="footer">data from ', 1)
             if metadata["stale"]:

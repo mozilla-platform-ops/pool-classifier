@@ -1,12 +1,4 @@
-const suiteColors = new Map([
-    ["Page load", "#ffac59"], ["Benchmarks", "#65c5ff"], ["Video playback", "#d7a5ff"],
-    ["Startup", "#83dd83"], ["Networking", "#ff829f"], ["Resource and power", "#f3dd6c"],
-    ["Mochitest media", "#5fdfd0"], ["Mochitest", "#a0afee"], ["JS jitest", "#ffa998"],
-    ["WebGL", "#cbdb77"], ["WebRender", "#86d3a9"], ["Crashtest", "#ef8ac0"],
-    ["Reftest", "#bda6ee"], ["Xpcshell", "#f3be7a"], ["Web platform tests", "#80d0e0"],
-    ["GTest", "#f18eb5"], ["Marionette", "#9bd787"], ["Test Verify", "#e1a2f2"], ["Source tests", "#f0bd72"],
-    ["Talos", "#d5e090"], ["Other performance tests", "#81adff"], ["Builds", "#c7cb80"], ["Other tests", "#e5a3ca"],
-]);
+const secondaryColors = ["#8896a5", "#ad9cc7", "#79aaa0", "#738fb5", "#bdc6ce"];
 
 const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const timeLabel = new Intl.DateTimeFormat(undefined, {
@@ -16,7 +8,6 @@ const dateLabel = new Intl.DateTimeFormat(undefined, {
     month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC",
 });
 const dayLabel = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
-const colorOf = suite => suiteColors.get(suite) ?? "#b8bec9";
 
 export function createJobFamilyTrend(root) {
     root.className = "job-family-trend";
@@ -42,6 +33,11 @@ export function createJobFamilyTrend(root) {
     let selected;
     let focusedBin = null;
     let axis = null;
+    const theme = getComputedStyle(root);
+    const accent = theme.getPropertyValue("--dashboard-accent").trim() || "#8bc9fa";
+    const axisColor = theme.getPropertyValue("--dashboard-axis").trim() || "#c5d0d8";
+    const gridColor = theme.getPropertyValue("--dashboard-grid").trim() || "#30363e";
+    const colorOf = suite => suite === selected ? accent : secondaryColors[visibleSuites.indexOf(suite)];
 
     function inspect(index, announce = false) {
         focusedBin = index;
@@ -93,8 +89,8 @@ export function createJobFamilyTrend(root) {
         context.font = "12px monospace";
         context.textBaseline = "middle";
         context.textAlign = "right";
-        context.fillStyle = getComputedStyle(canvas).getPropertyValue("--dashboard-axis").trim() || "#c5d0d8";
-        context.strokeStyle = "#373737";
+        context.fillStyle = axisColor;
+        context.strokeStyle = gridColor;
         context.lineWidth = 1;
         for (let tick = 0; tick <= Math.round(ceiling / step); tick++) {
             const value = tick * step;
@@ -136,7 +132,6 @@ export function createJobFamilyTrend(root) {
             context.strokeStyle = color;
             context.fillStyle = color;
             context.lineWidth = suite === selected ? 2.75 : 1.6;
-            context.globalAlpha = suite === selected ? 1 : .72;
             const points = buckets.map(bucket => {
                 const seconds = bucket.worker_seconds[suite] ?? 0;
                 return bucket.covered || seconds > 0 ? y(seconds / bucketSeconds) : null;
@@ -164,7 +159,6 @@ export function createJobFamilyTrend(root) {
                 else context.fill();
             }
         }
-        context.globalAlpha = 1;
     }
 
     function select(suite) {

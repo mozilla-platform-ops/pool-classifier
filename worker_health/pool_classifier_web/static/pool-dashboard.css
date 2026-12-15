@@ -5,6 +5,17 @@ body {
     --dashboard-muted: #acb7c0;
     --dashboard-axis: #c5d0d8;
     --dashboard-accent: #8bc9fa;
+    --dashboard-selected: #192d3d;
+    --dashboard-selected-border: #507b9a;
+    --dashboard-series-secondary: #8896a5;
+    --dashboard-grid: #30363e;
+    --dashboard-warning: #ffc36a;
+    --dashboard-critical: #ff8084;
+    --dashboard-critical-surface: #44242a;
+    --dashboard-success: #83beab;
+    --dashboard-unclassified: #b7a8ca;
+    --dashboard-util-low: #1a2938;
+    --dashboard-util-high: #6fa8d2;
     --dashboard-panel: #17191c;
     --dashboard-border: #3c454e;
     --dashboard-chart-width: 80rem;
@@ -52,9 +63,12 @@ p.gen, .footer, .muted, .no-data, .pool-provisioner, .disabled-label, .disabled-
 th { color: var(--dashboard-muted); }
 th[data-sort='asc']::after, th[data-sort='desc']::after,
 .footnote-ref, .footnote-ref:visited, .footnote-marker,
-.page-nav a, .page-nav a:visited, .menu-popover a {
+.page-nav a, .page-nav a:visited, .menu-popover a,
+.page-nav a:hover, .menu-popover a:hover {
     color: var(--dashboard-accent);
 }
+
+.page-nav a:hover, .menu-popover a:hover { background: var(--dashboard-selected); }
 
 :is(.metric-window, .tz-toggle, .recent-failures-controls, .util-timeline-controls, .source-controls) button {
     color: var(--dashboard-muted);
@@ -65,18 +79,23 @@ button:is(.active, :hover), .os-filters .chip.active {
     color: var(--dashboard-accent);
 }
 
-.os-filters .chip.active {
-    background: #192d3d;
-    border-color: #507b9a;
+.os-filters .chip.active, .global-menu summary:hover, .global-menu[open] summary {
+    color: var(--dashboard-accent);
+    background: var(--dashboard-selected);
+    border-color: var(--dashboard-selected-border);
 }
 
-.warn, .util-stale-icon, .quarantine, #hm-tip .tip-high { color: #ffc36a; }
-.lag-yellow { color: #ebd77e; }
-.bad, #hm-tip .tip-critical { color: #ff8084; }
-.ok, #hm-tip .tip-ok { color: #75d697; }
-.hm-copy.copied { color: #75d697; }
+.warn, .util-stale-icon, .quarantine, #hm-tip .tip-high, .severity-high { color: var(--dashboard-warning); }
+.lag-yellow { color: color-mix(in srgb, var(--dashboard-warning) 85%, var(--dashboard-muted)); }
+.bad, #hm-tip .tip-critical, .severity-critical { color: var(--dashboard-critical); }
+.ok { color: var(--dashboard-text); }
+#hm-tip .tip-ok, .hm-copy.copied { color: var(--dashboard-success); }
+#hm-tip .tip-unclassified, .severity-unclassified, .recent-failures-table .unclassified-category {
+    color: var(--dashboard-unclassified);
+}
 li.bad:has(.failure-streak) { color: var(--dashboard-text); }
-li.bad .failure-streak { color: #ff8084; }
+li.bad .failure-streak { color: var(--dashboard-critical); }
+tr.alert td, table:not(.hm-grid) tr.alert:hover td { background: var(--dashboard-critical-surface); }
 
 .lag-chart-wrap, .source-chart, .job-family-trend canvas, .lag-heatmap-wrap, .util-timeline-wrap, .hm-wrap {
     box-sizing: border-box;
@@ -92,12 +111,20 @@ li.bad .failure-streak { color: #ff8084; }
 .job-family-trend canvas { padding: 0; }
 .source-axis-label { color: var(--dashboard-axis); }
 .lag-chart text { fill: var(--dashboard-axis); }
-.lag-chart text[fill='#f77'] { fill: #ff8084; }
+.lag-chart text:is([fill='#f77'], [fill='#f44']) { fill: var(--dashboard-critical); }
+.lag-chart [stroke='#2d2d2d'] { stroke: var(--dashboard-grid); }
+.source-gridline { border-color: var(--dashboard-grid); }
 
 /* Presentation attributes also appear in charts rendered from stored HTML. */
+.lag-chart [stroke='#5dd'] { stroke: var(--dashboard-series-secondary); }
+.lag-chart [fill='#5dd'] { fill: var(--dashboard-series-secondary); }
 .lag-chart [stroke='#f90'] { stroke: var(--dashboard-accent); }
 .lag-chart [fill='#f90'] { fill: var(--dashboard-accent); }
+.lag-chart [stroke='#f44'] { stroke: var(--dashboard-critical); }
+.lag-legend .lag-line[style='border-color:#5dd'] { border-color: var(--dashboard-series-secondary) !important; }
 .lag-legend .lag-line[style='border-color:#f90'] { border-color: var(--dashboard-accent) !important; }
+.lag-legend .lag-line[style^='border-color:#f44'] { border-color: var(--dashboard-critical) !important; }
+.lag-hm-cell.over-slo:not(.lag-linked-hover) { box-shadow: inset 0 0 0 2px var(--dashboard-critical); }
 
 .util-grid, .job-family-trend, .job-suite-explorer:not([hidden]) {
     max-width: var(--dashboard-chart-width);
@@ -108,9 +135,29 @@ li.bad .failure-streak { color: #ff8084; }
     border-radius: .45rem;
 }
 
-.task-outcome-card, .util-card.incomplete { border-color: var(--dashboard-border); }
+.task-outcome-card, .util-card:is(.complete, .partial, .incomplete) { border-color: var(--dashboard-border); }
+.util-card.complete { box-shadow: none; }
+.util-card.partial { box-shadow: inset 3px 0 var(--dashboard-warning); }
+/* Older stored reports embed their chart legends and keep those colors until refreshed. */
+.pool-detail .util-hour-usage { background: var(--dashboard-util-low); }
+.pool-detail .util-hour-partial { outline-color: var(--dashboard-warning); }
+.pool-detail .util-hour-collection-interruption { outline-color: var(--dashboard-critical); }
+.pool-detail .util-hour-unavailable { background: var(--dashboard-critical-surface); }
+.util-scale { width: 3rem; background: linear-gradient(90deg, var(--dashboard-util-low), var(--dashboard-util-high)); }
 
-#job-families .job-suite-list button:is(:hover, [aria-pressed='true']) { background: #192d3d; }
+.pool-detail .hm-ok { background: #366c62; }
+.pool-detail .hm-sev-critical { background: #963f4a; }
+.pool-detail .hm-sev-high { background: #8c602c; }
+.pool-detail .hm-sev-low { background: #4b5e72; }
+.pool-detail .hm-sev-unclassified { background: #605376; }
+.pool-detail .hm-empty { background: var(--dashboard-grid); }
+.severity-critical { background: var(--dashboard-critical-surface); }
+.severity-high { background: #392c21; }
+.severity-unclassified { background: #2b2536; }
+.task-outcome-bar-success { background: var(--dashboard-selected-border); }
+.task-outcome-bar-failure { background: #a65d68; }
+
+#job-families .job-suite-list button:is(:hover, [aria-pressed='true']) { background: var(--dashboard-selected); }
 #job-families .job-suite-list button[aria-pressed='true'] {
     color: var(--dashboard-accent);
     box-shadow: inset 3px 0 var(--dashboard-accent);

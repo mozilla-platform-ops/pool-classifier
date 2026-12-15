@@ -217,7 +217,8 @@ def test_pool_html_returns_service_unavailable_when_database_pool_times_out(monk
     assert "database request failed: connection timed out" in caplog.text
 
 
-def test_pool_html_serves_complete_snapshot_without_constructing_a_classifier(monkeypatch):
+@pytest.mark.parametrize("saved_css", ["", '<style id="pool-dashboard-styles">obsolete palette</style>'])
+def test_pool_html_serves_complete_snapshot_without_constructing_a_classifier(monkeypatch, saved_css):
     pool = Pool("display", "provisioner", "worker-type", "*/15 * * * *")
     monkeypatch.setattr(app_module.registry, "get_pool", lambda *_args: pool)
     monkeypatch.setattr(
@@ -228,7 +229,7 @@ def test_pool_html_serves_complete_snapshot_without_constructing_a_classifier(mo
             "generated_at": "2026-07-31T12:01:00+00:00",
             "payload": {
                 "detail_html": (
-                    '<html><head></head><body><header class="site-header"><nav class="menu-popover" '
+                    f'<html><head>{saved_css}</head><body><header class="site-header"><nav class="menu-popover" '
                     'aria-label="Global navigation"><a href="/">Overview</a></nav></header>'
                     'saved detail<p class="footer">generated on test</p></body></html>'
                 ),
@@ -245,6 +246,7 @@ def test_pool_html_serves_complete_snapshot_without_constructing_a_classifier(mo
     assert b"saved detail" in response.data
     assert b"data from test" in response.data
     assert b'<link rel="stylesheet" href="/static/pool-dashboard.css"></head>' in response.data
+    assert b"obsolete palette" not in response.data
     assert b'href="/admin">Admin</a>' not in response.data
     assert response.headers["X-Pool-Classifier-Snapshot-Source"] == "2026-07-31T12:00:00+00:00"
 
