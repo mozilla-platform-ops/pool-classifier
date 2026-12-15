@@ -1,0 +1,160 @@
+<!doctype html>
+{% from "base.html" import navigation, navigation_styles %}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+<title>Jobs by Suite · {{ pool.worker_type }} · Pool Classifier</title>
+<style>
+  body { margin: 0 auto; padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 3rem; max-width: 80rem; background: #111; }
+  {{ navigation_styles() }}
+  .jobs-heading { margin: .45rem 0 .2rem; font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.15; letter-spacing: -.04em; }
+  .jobs-breadcrumb { display: flex; gap: .4rem .65rem; flex-wrap: wrap; font-size: .85rem; }
+  .jobs-breadcrumb code { overflow-wrap: anywhere; }
+  .jobs-breadcrumb, .jobs-description, .jobs-count { color: var(--dashboard-muted); }
+  .jobs-description { margin: 0; }
+  .jobs-controls { display: flex; gap: .85rem 1.25rem; flex-wrap: wrap; align-items: end; margin: 1.55rem 0 .95rem; }
+  .jobs-controls label { display: grid; gap: .25rem; font-weight: 600; }
+  .jobs-controls label[hidden] { display: none; }
+  .jobs-controls :is(select, input, button) { min-height: 2.45rem; padding: .45rem .65rem; border: 1px solid var(--dashboard-border); border-radius: .35rem; background: var(--dashboard-panel); color: inherit; font: inherit; }
+  .jobs-search { flex: 1 1 15rem; max-width: 24rem; }
+  .jobs-export { display: flex; align-items: center; margin-left: auto; min-height: 2.45rem; }
+  .jobs-summary { display: flex; gap: .32rem 1.25rem; flex-wrap: wrap; margin: 0; padding: .75rem 0; border-top: 1px solid var(--dashboard-border); }
+  .jobs-summary div { display: flex; gap: .35rem; align-items: baseline; }
+  .jobs-summary dt { color: var(--dashboard-muted); }
+  .jobs-summary dd { margin: 0; font: 600 .86rem/1.5 var(--dashboard-mono); }
+  .jobs-table-wrap { overflow-x: auto; border: 1px solid var(--dashboard-border); border-radius: .45rem; background: var(--dashboard-panel); }
+  .jobs-table { width: 100%; min-width: 31rem; border-collapse: collapse; }
+  .jobs-table :is(th, td) { padding: .62rem .85rem; border-bottom: 1px solid var(--dashboard-grid); text-align: left; }
+  .jobs-table th { background: #1d2227; font-size: .8rem; white-space: nowrap; }
+  .jobs-table td:first-child { overflow-wrap: anywhere; }
+  .jobs-table tbody tr:hover td { background: #1d2227; }
+  .jobs-table tbody tr:last-child td { border-bottom: 0; }
+  .jobs-table .job-number { width: 8rem; text-align: right; white-space: nowrap; }
+  .jobs-table th button { border: 0; padding: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; font-weight: 650; }
+  .jobs-table th[aria-sort] button { color: var(--dashboard-accent); }
+  .jobs-table th[data-sort='asc'] button::after { content: ' ↑'; }
+  .jobs-table th[data-sort='desc'] button::after { content: ' ↓'; }
+  .jobs-table th[data-sort]::after { content: none; }
+  .jobs-count { margin: .65rem 0 0; font-size: .8rem; }
+  .jobs-empty { padding: 1.25rem; color: var(--dashboard-muted); text-align: center; }
+  @media (max-width: 40rem) { .jobs-export { margin-left: 0; } .jobs-search { max-width: none; } }
+</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='pool-dashboard.css') }}">
+<style>
+  .jobs-page a { color: var(--dashboard-accent); }
+  .jobs-page a:not(:hover) { text-decoration: none; }
+  .jobs-page .menu-popover a:hover { background: var(--dashboard-selected); }
+</style>
+</head>
+<body class="jobs-page">
+{{ navigation("", show_admin_navigation) }}
+<main>
+  <nav class="jobs-breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('index') }}">Pools</a><span aria-hidden="true">/</span>
+    <a href="{{ url_for('pool_html', provisioner=pool.provisioner, worker_type=pool.worker_type, jobs_range=selected_range, jobs_suite=suite or none, _anchor='s-job-families') }}"><code>{{ pool.provisioner }}/{{ pool.worker_type }}</code></a>
+  </nav>
+  <h1 class="jobs-heading">Jobs by Suite</h1>
+  <p class="jobs-description">Observed finished runs with recorded execution time.</p>
+
+  <form class="jobs-controls" method="get">
+    <label>Time range
+      <select name="range">
+        {% for value, label in [('3h', 'Last 3 hours'), ('12h', 'Last 12 hours'), ('24h', 'Last 24 hours'), ('3d', 'Last 3 days'), ('7d', 'Last 7 days')] %}
+        <option value="{{ value }}"{% if value == selected_range %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Suite
+      <select name="suite">
+        <option value="">All suites</option>
+        {% for option in suites %}
+        <option value="{{ option }}"{% if option == suite %} selected{% endif %}>{{ option }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% if jobs %}
+    <label class="jobs-search" hidden>Job name
+      <input type="search" placeholder="Filter by job name">
+    </label>
+    {% endif %}
+    <button type="submit">Apply</button>
+    <a class="jobs-export" href="{{ url_for('pool_job_families', provisioner=pool.provisioner, worker_type=pool.worker_type, range=selected_range) }}" target="_blank" rel="noopener">Pool jobs JSON ↗</a>
+  </form>
+
+  <dl class="jobs-summary" aria-label="{{ suite or 'All suites' }} totals">
+    <div><dt>Job names</dt><dd>{{ '{:,}'.format(jobs|length) }}</dd></div>
+    <div><dt>Runs</dt><dd>{{ '{:,}'.format(run_count) }}</dd></div>
+    <div><dt>Worker-hours</dt><dd>{{ '{:,.2f}'.format(worker_hours) }}</dd></div>
+  </dl>
+
+  <div class="jobs-table-wrap">
+    {% if jobs %}
+    <table class="jobs-table" aria-label="{{ suite or 'All suites' }} jobs">
+      <thead><tr>
+        <th scope="col"><button type="button">Job name</button></th>
+        {% if not suite %}<th scope="col"><button type="button">Suite</button></th>{% endif %}
+        <th scope="col" class="job-number"><button type="button">Runs</button></th>
+        <th scope="col" class="job-number" aria-sort="descending" data-sort="desc"><button type="button">Worker-hours</button></th>
+      </tr></thead>
+      <tbody>
+        {% for job in jobs %}
+        <tr><td>{{ job.task_name or 'Unknown job name' }}</td>{% if not suite %}<td>{{ job.job_family }}</td>{% endif %}
+        <td class="job-number" data-sort-value="{{ job.runs }}">{{ '{:,}'.format(job.runs) }}</td>
+        <td class="job-number" data-sort-value="{{ job.worker_seconds }}">{{ '{:,.2f}'.format(job.worker_seconds / 3600) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="jobs-empty" id="jobs-no-match" hidden>No jobs match your search.</p>
+    {% else %}
+    <p class="jobs-empty">No observed finished runs with execution time {% if suite %}for {{ suite }} {% endif %}in this period.</p>
+    {% endif %}
+  </div>
+  {% if jobs %}<p class="jobs-count" role="status" hidden></p>{% endif %}
+</main>
+<script type="module">
+  import {initSortableTable} from {{ url_for('static', filename='table-sort.js')|tojson }};
+
+  const controls = document.querySelector('.jobs-controls');
+  controls.querySelector('button[type="submit"]').hidden = true;
+  controls.querySelectorAll('select').forEach(select => select.addEventListener('change', () => controls.requestSubmit()));
+
+  const table = document.querySelector('.jobs-table');
+  if (table) {
+    const headers = [...table.querySelectorAll('th')];
+    const workerHours = headers.length - 1;
+    headers.slice(0, -2).forEach(header => header.dataset.defaultDirection = 'asc');
+    initSortableTable(table, {numericColumns: [workerHours - 1, workerHours], initialColumn: workerHours, initialDirection: 'desc'});
+    table.tHead.addEventListener('click', () => {
+      for (const header of headers) {
+        if (header.dataset.sort) header.setAttribute('aria-sort', header.dataset.sort === 'asc' ? 'ascending' : 'descending');
+        else header.removeAttribute('aria-sort');
+      }
+    });
+
+    const search = controls.querySelector('input[type="search"]');
+    const rows = [...table.tBodies[0].rows];
+    const entries = rows.map(row => [row, row.cells[0].textContent.toLocaleLowerCase()]);
+    const count = document.querySelector('.jobs-count');
+    const noMatch = document.getElementById('jobs-no-match');
+    const number = new Intl.NumberFormat();
+    function filterJobs() {
+      const query = search.value.trim().toLocaleLowerCase();
+      let matching = 0;
+      for (const [row, name] of entries) {
+        row.hidden = !name.includes(query);
+        if (!row.hidden) matching++;
+      }
+      noMatch.hidden = matching > 0;
+      count.textContent = `Showing ${number.format(matching)} of ${number.format(rows.length)} job names`;
+    }
+    search.parentElement.hidden = false;
+    count.hidden = false;
+    search.addEventListener('input', filterJobs);
+    search.addEventListener('keydown', event => { if (event.key === 'Enter') event.preventDefault(); });
+    filterJobs();
+  }
+</script>
+</body>
+</html>

@@ -162,6 +162,8 @@ def test_job_family_report_clips_runs_and_reuses_task_metadata(tmp_path, monkeyp
             return midnight.astimezone(tz)
 
     monkeypatch.setattr(app_module, "datetime", FixedDateTime)
+    pool = SimpleNamespace(provisioner="proj", worker_type="worker", enabled=True)
+    monkeypatch.setattr(app_module.registry, "get_pool", lambda p, w: pool if (p, w) == ("proj", "worker") else None)
     monkeypatch.setattr(app_module, "_get_classifier", lambda *_args: classifier)
     client = app_module.create_app().test_client()
     url = "/api/v1/pools/proj/worker/job-families"
@@ -196,8 +198,26 @@ def test_job_family_report_clips_runs_and_reuses_task_metadata(tmp_path, monkeyp
     html = classifier.render_html()
     assert 'data-endpoint="/api/v1/pools/proj/worker/job-families"' in html
     assert '<div data-suite-explorer hidden></div>' in html
-    assert 'src="/static/job-families.js?v=3"' in html
+    assert 'src="/static/job-families.js?v=4"' in html
     assert 'data-range="3h"' in html and 'data-range="12h"' in html
+
+    detail_url = "/pools/proj/worker/jobs-by-suite"
+    all_suites = client.get(detail_url)
+    assert all_suites.status_code == 200
+    assert "Unknown job name" in all_suites.text
+    selected = client.get(detail_url, query_string={"range": "24h", "suite": "Benchmarks"})
+    assert selected.status_code == 200
+    assert '<option value="Benchmarks" selected>Benchmarks</option>' in selected.text
+    assert name in selected.text
+    assert "Unknown job name" not in selected.text
+    assert '<dd>1.50</dd>' in selected.text
+    assert f'href="{url}?range=24h"' in selected.text
+    assert 'jobs_range=24h&amp;jobs_suite=Benchmarks#s-job-families' in selected.text
+    empty = client.get(detail_url, query_string={"range": "3h", "suite": "Page load"})
+    assert "No observed finished runs with execution time for Page load" in empty.text
+    assert '<option value="Page load" selected>Page load</option>' in empty.text
+    assert client.get(f"{detail_url}?range=14d").status_code == 400
+    assert client.get("/pools/proj/missing/jobs-by-suite").status_code == 404
 
 
 def test_task_source_chart_uses_accessible_colors_order_and_custom_tooltip(tmp_path):

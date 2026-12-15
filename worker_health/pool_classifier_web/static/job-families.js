@@ -21,6 +21,7 @@
                 <thead><tr><th scope="col">Job name</th><th scope="col">Runs</th><th scope="col">Worker-hours</th></tr></thead>
                 <tbody></tbody>
             </table>
+            <a class="job-suite-all" hidden></a>
         </section>`;
     mount.replaceWith(explorer);
     const trendMount = document.createElement("div");
@@ -28,7 +29,7 @@
     explorer.before(trendMount);
     const stylesheet = document.createElement("link");
     stylesheet.rel = "stylesheet";
-    stylesheet.href = "/static/job-families.css?v=3";
+    stylesheet.href = "/static/job-families.css?v=4";
     document.head.append(stylesheet);
 
     const status = section.querySelector('[role="status"]');
@@ -51,19 +52,23 @@
     const detailHeading = explorer.querySelector("#job-suite-name");
     const detailSummary = explorer.querySelector(".job-suite-detail p");
     const jobRows = explorer.querySelector("tbody");
+    const detailLink = explorer.querySelector(".job-suite-all");
+    const detailPath = section.dataset.endpoint.replace(/^\/api\/v1/, "").replace(/\/job-families$/, "/jobs-by-suite");
+    const previewLimit = 5;
     const number = new Intl.NumberFormat();
     const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 });
     const decimal = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
     const hours = seconds => decimal.format(seconds / 3600);
     const runsLabel = runs => `${number.format(runs)} ${runs === 1 ? "run" : "runs"}`;
-    let selectedName;
+    const params = new URLSearchParams(window.location.search);
+    let selectedName = params.get("jobs_suite");
     let activeButton;
     let request;
     const trendReady = import("/static/job-family-trend.js")
         .then(module => module.createJobFamilyTrend(trendMount))
         .catch(() => null);
 
-    function select(family, button, chart) {
+    function select(family, button, chart, range) {
         activeButton?.setAttribute("aria-pressed", "false");
         button.setAttribute("aria-pressed", "true");
         activeButton = button;
@@ -72,15 +77,22 @@
         detailHeading.textContent = family.name;
         detailSummary.textContent = `${runsLabel(family.runs)} · ${hours(family.seconds)} worker-hours`;
         jobRows.replaceChildren();
-        for (const job of family.jobs) {
+        const preview = [...family.jobs].sort((a, b) => b.worker_seconds - a.worker_seconds || b.runs - a.runs
+            || (a.task_name ?? "").localeCompare(b.task_name ?? ""));
+        for (const job of preview.slice(0, previewLimit)) {
             const row = jobRows.insertRow();
             row.insertCell().textContent = job.task_name ?? "Unknown job name";
             row.insertCell().textContent = number.format(job.runs);
             row.insertCell().textContent = hours(job.worker_seconds);
         }
+        detailLink.href = `${detailPath}?${new URLSearchParams({ range, suite: family.name })}`;
+        detailLink.textContent = preview.length > previewLimit
+            ? `View all ${number.format(preview.length)} jobs →`
+            : "Open Jobs by Suite →";
+        detailLink.hidden = false;
     }
 
-    function render(data, chart) {
+    function render(data, chart, range) {
         const families = new Map();
         let runs = 0;
         let seconds = 0;
@@ -120,10 +132,10 @@
             name.textContent = family.name;
             share.textContent = seconds > 0 ? percent.format(family.seconds / seconds) : "—";
             button.append(name, share);
-            button.addEventListener("click", () => select(family, button, chart));
+            button.addEventListener("click", () => select(family, button, chart, range));
             item.append(button);
             suiteList.append(item);
-            if (initial === family) select(family, button, null);
+            if (initial === family) select(family, button, null, range);
         }
         status.textContent = `Observed finished runs · ${runsLabel(runs)} · ${hours(seconds)} worker-hours in this period`;
         explorer.hidden = false;
@@ -145,12 +157,13 @@
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const data = await response.json();
             const chart = await trendReady;
-            if (!signal.aborted) render(data, chart);
+            if (!signal.aborted) render(data, chart, selected.dataset.range);
         } catch (error) {
             if (!signal.aborted) status.textContent = `Jobs by suite unavailable (${error.message}).`;
         }
     }
 
     for (const button of periodButtons) button.addEventListener("click", () => load(button));
-    load(periodButtons.find(button => button.dataset.range === "24h"));
+    load(periodButtons.find(button => button.dataset.range === params.get("jobs_range"))
+        ?? periodButtons.find(button => button.dataset.range === "24h"));
 })();

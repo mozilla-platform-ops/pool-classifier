@@ -18,6 +18,13 @@ WORKLOAD_BASE_SECONDS = 900
 OTHER_PERFORMANCE_TESTS = "Other performance tests"
 
 
+def workload_bounds(selected_range: str, now: datetime) -> tuple[datetime, datetime]:
+    """Align the jobs table, trend, and JSON export to the same window."""
+    duration, _ = WORKLOAD_RANGES[selected_range]
+    end = now.replace(second=0, microsecond=0) - timedelta(minutes=now.minute % (WORKLOAD_BASE_SECONDS // 60))
+    return end - duration, end
+
+
 def build_job_family_trend(storage, start: datetime, end: datetime, bucket_seconds: int) -> dict:
     """Roll up the selected window and keep a common scale based on 15-minute peaks."""
     scale_start = end - WORKLOAD_RANGES["7d"][0]

@@ -2280,7 +2280,7 @@ class PoolClassifier:
             '<button type="button" aria-pressed="false" data-range="7d">[7d]</button></div>',
             '<p class="gen" role="status">Loading jobs by suite…</p>',
             '<div data-suite-explorer hidden></div></section>',
-            '<script defer src="/static/job-families.js?v=3"></script>',
+            '<script defer src="/static/job-families.js?v=4"></script>',
             '<h2 id="s-job-sources"><a href="#s-job-sources">Task Source</a></h2>',
             '<p class="gen">Terminal task runs grouped by the Taskcluster project tag or an explicit reviewed source mapping.</p>',
             '<p class="source-summary gen"><span id="source-freshness">Loading job sources…</span><span aria-hidden="true">·</span><span class="source-controls" role="group" aria-label="Task Source range"><button type="button" class="active" data-source-days="7">[7d]</button><button type="button" data-source-days="14">[14d]</button></span></p><div id="source-chart" class="source-chart" role="group" aria-label="Daily job volume by source"></div><div id="source-tooltip" class="source-tooltip" role="tooltip" aria-hidden="true"></div>',

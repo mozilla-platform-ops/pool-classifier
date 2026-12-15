@@ -119,6 +119,12 @@
     overflow-wrap: anywhere;
 }
 
+.job-suite-all:not([hidden]) {
+    display: inline-block;
+    margin-top: .65rem;
+    color: var(--dashboard-accent, #8bc9fa);
+}
+
 .job-suite-explorer .job-suite-detail th {
     cursor: default;
 }

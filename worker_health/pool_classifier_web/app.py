@@ -36,7 +36,7 @@ from worker_health.pool_classifier_web.auth import (
     require_admin_iap,
     require_scheduler_oidc,
 )
-from worker_health.pool_classifier_web.job_families import WORKLOAD_BASE_SECONDS, WORKLOAD_RANGES, build_job_family_trend
+from worker_health.pool_classifier_web.job_families import WORKLOAD_RANGES, build_job_family_trend, workload_bounds
 from worker_health.pool_classifier_web.postgres import connect as postgres_connect
 from worker_health.pool_classifier_web.registry import detect_os
 from worker_health.pool_classifier_web.scripts.migrate import MIGRATIONS_DIR
@@ -1766,6 +1766,39 @@ def create_app() -> Flask:
         return jsonify({"api_version": 1, "start_at": start.isoformat(), "end_at": end.isoformat(), "days": days,
                         "buckets": pc.storage.get_job_source_volume(start.isoformat(), end.isoformat())})
 
+    @app.get("/pools/<provisioner>/<worker_type>/jobs-by-suite")
+    def pool_jobs_by_suite(provisioner: str, worker_type: str):
+        pool = registry.get_pool(provisioner, worker_type)
+        if pool is None or not pool.enabled:
+            abort(404)
+        selected_range = request.args.get("range", "24h")
+        if selected_range not in WORKLOAD_RANGES:
+            abort(400, description="Choose a jobs range of 3h, 12h, 24h, 3d, or 7d.")
+        pc = _get_classifier(provisioner, worker_type)
+        if pc is None:
+            abort(404)
+        suite = request.args.get("suite", "")
+        start, end = workload_bounds(selected_range, datetime.now(timezone.utc))
+        all_jobs = pc.storage.get_job_family_volume(start.isoformat(), end.isoformat())
+        # Preserve a bookmarked selection when that suite has no runs in this window.
+        suites = {job["job_family"] for job in all_jobs}
+        if suite:
+            suites.add(suite)
+        jobs = sorted(
+            (job for job in all_jobs if not suite or job["job_family"] == suite),
+            key=lambda job: (-job["worker_seconds"], -job["runs"], job["task_name"] or ""),
+        )
+        return render_template(
+            "jobs_by_suite.html",
+            pool=pool,
+            jobs=jobs,
+            suites=sorted(suites, key=str.casefold),
+            suite=suite,
+            selected_range=selected_range,
+            run_count=sum(job["runs"] for job in jobs),
+            worker_hours=sum(job["worker_seconds"] for job in jobs) / 3600,
+        )
+
     @app.get("/api/v1/pools/<provisioner>/<worker_type>/job-families")
     def pool_job_families(provisioner: str, worker_type: str):
         selected_range = request.args.get("range")
@@ -1780,9 +1813,8 @@ def create_app() -> Flask:
             return jsonify({"error": {"code": "not_found", "message": "pool not found"}}), 404
         end = datetime.now(timezone.utc)
         if selected_range is not None:
-            duration, bucket_seconds = WORKLOAD_RANGES[selected_range]
-            end = end.replace(second=0, microsecond=0) - timedelta(minutes=end.minute % (WORKLOAD_BASE_SECONDS // 60))
-            start = end - duration
+            _, bucket_seconds = WORKLOAD_RANGES[selected_range]
+            start, end = workload_bounds(selected_range, end)
             metadata = {
                 "range": selected_range,
                 "trend": build_job_family_trend(pc.storage, start, end, bucket_seconds),
