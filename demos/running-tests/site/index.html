@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pool Classifier · Running tests preview</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --canvas: #162828;
+    --panel: #17191c;
+    --text: #e4e9ed;
+    --muted: #acb7c0;
+    --border: #3c454e;
+    --grid: #30363e;
+    --accent: #8bc9fa;
+    --selected: #192d3d;
+    --warning: #ffc36a;
+    --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: auto; max-width: 80rem; padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 3rem; background: var(--canvas); color: var(--text); font: .9rem/1.5 system-ui, sans-serif; }
+  #__quick_nav { inset: auto 12px 12px auto !important; }
+  header, .section-heading, .scenario { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+  .wordmark { margin: 0; color: #0ff; font: clamp(.65rem, 2vw, 1rem)/1 var(--mono); }
+  .muted, .intro, .metric-label, .chart-label, .chart-note { color: var(--muted); }
+  .meta { font-size: .8rem; }
+  main { margin-top: 1.6rem; }
+  .pool { margin: 0; font: .82rem/1.5 var(--mono); color: var(--accent); overflow-wrap: anywhere; }
+  h1 { margin: .25rem 0 .2rem; font-size: clamp(1.85rem, 3vw, 2.55rem); line-height: 1.12; letter-spacing: -.035em; }
+  h2 { margin: 0; font-size: 1.16rem; }
+  h3 { margin: 0; font-size: .9rem; }
+  p { margin: 0; }
+  .scenario { justify-content: flex-start; margin: 1.4rem 0 1rem; }
+  label { font-weight: 650; }
+  select, button, input { border: 1px solid var(--border); border-radius: .35rem; padding: .38rem .62rem; background: var(--panel); color: var(--text); font: inherit; }
+  button { cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--selected); color: var(--accent); border-color: #507b9a; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1rem; align-items: start; }
+  .panel { min-width: 0; border: 1px solid var(--border); border-radius: .5rem; background: var(--panel); padding: clamp(.8rem, 2vw, 1.25rem); }
+  .panel > p { margin-top: .32rem; }
+  .metric { display: flex; gap: .55rem; align-items: baseline; margin: .9rem 0 .65rem; }
+  .metric strong { font: 650 1.8rem/1 var(--mono); }
+  .stale { color: var(--warning); }
+  .empty { padding: .8rem 0; border-top: 1px solid var(--grid); color: var(--muted); }
+  .suite { border-top: 1px solid var(--grid); padding-top: .5rem; margin-top: .72rem; }
+  .suite h3 span { margin-left: .4rem; color: var(--muted); font-weight: 400; }
+  .jobs { list-style: none; margin: .25rem 0 0; padding: 0; }
+  .job { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: .6rem; padding: .38rem 0; }
+  .job code { overflow-wrap: anywhere; font: .78rem/1.45 var(--mono); }
+  .elapsed, .clock { font: .78rem/1.45 var(--mono); white-space: nowrap; }
+  .job strong { display: block; font-weight: 400; }
+  .bucket-control { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; }
+  .bucket-control span { margin-right: .22rem; }
+  .bucket-options { display: flex; gap: .3rem; }
+  .bucket-options[hidden] { display: none; }
+  .chart-mode { display: flex; gap: .3rem; flex-wrap: wrap; margin-top: .65rem; }
+  .focus-controls { display: flex; align-items: end; flex-wrap: wrap; gap: .6rem; margin-top: .65rem; }
+  .focus-controls label { display: grid; gap: .25rem; }
+  .focus-controls label:first-child { flex: 1 1 12rem; min-width: 0; }
+  .focus-controls input { min-width: 0; width: 100%; }
+  .chart-label { margin: .7rem 0 .25rem; font-size: .82rem; }
+  .chart-scroll { overflow-x: auto; }
+  .chart { min-width: 19rem; display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); }
+  .axis { display: flex; flex-direction: column; justify-content: space-between; align-items: end; padding-right: .4rem; color: var(--muted); font: .72rem/1 var(--mono); }
+  .plot { height: 10rem; display: flex; align-items: stretch; gap: 3px; padding: 0 .15rem; border-bottom: 1px solid var(--border); background: repeating-linear-gradient(to top, transparent 0 calc(20% - 1px), var(--grid) calc(20% - 1px) 20%); }
+  .plot-total { height: 5rem; }
+  .bar { position: relative; display: flex; flex-direction: column-reverse; min-width: 0; flex: 1; padding: 0; border: 0; border-radius: 0; background: transparent; }
+  .bar:hover, .bar:focus-visible, .bar[aria-pressed="true"] { background: #ffffff10; box-shadow: inset 0 0 0 1px var(--accent); }
+  .preview-tooltip { position: fixed; z-index: 5; width: max-content; max-width: min(18rem, calc(100vw - 1rem)); padding: .5rem .65rem; border: 1px solid var(--border); border-radius: .35rem; background: var(--panel); box-shadow: 0 .5rem 1.5rem #0009; pointer-events: none; }
+  .preview-tooltip strong { display: block; margin-bottom: .2rem; }
+  .preview-tooltip span { display: block; font-size: .78rem; }
+  .segment { display: block; width: 100%; background: var(--series); }
+  .ticks { grid-column: 2; display: flex; justify-content: space-between; color: var(--muted); margin-top: .27rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: .25rem .85rem; margin: .65rem 0; padding: 0; list-style: none; }
+  .legend li::before { display: inline-block; content: ""; width: .6rem; height: .6rem; margin-right: .33rem; background: var(--series); border-radius: .1rem; }
+  .readout { border-top: 1px solid var(--grid); padding-top: .6rem; min-height: 3.2rem; }
+  .readout strong { display: block; font-size: .86rem; }
+  .chart-note { margin-top: .5rem; }
+  .runs-panel { margin-top: 1rem; }
+  .runs-controls { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+  .runs-table-wrap { overflow-x: auto; margin-top: .75rem; }
+  .runs-table { width: 100%; min-width: 40rem; border-collapse: collapse; }
+  .runs-table th, .runs-table td { padding: .5rem .45rem; text-align: left; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  .runs-table th { background: #1d2227; color: var(--muted); font-size: .8rem; white-space: nowrap; }
+  .runs-table td:first-child { width: 52%; overflow-wrap: anywhere; }
+  .runs-table td:not(:first-child) { font-size: .8rem; white-space: nowrap; }
+  .runs-table tbody tr:last-child td { border-bottom: 0; }
+  .runs-table code { font: .77rem/1.5 var(--mono); }
+  @media (max-width: 55rem) { .view { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <pre class="wordmark" aria-label="Pool Classifier"> ⣀⡀ ⢀⡀ ⢀⡀ ⡇   ⢀⣀ ⡇ ⢀⣀ ⢀⣀ ⢀⣀ ⠄ ⣰⡁ ⠄ ⢀⡀ ⡀⣀
+ ⡧⠜ ⠣⠜ ⠣⠜ ⠣   ⠣⠤ ⠣ ⠣⠼ ⠭⠕ ⠭⠕ ⠇ ⢸  ⠇ ⠣⠭ ⠏ </pre>
+  <span class="muted meta">Preview · synthetic runs based on A55 suite mix</span>
+</header>
+<main>
+  <p class="pool">proj-autophone/gecko-t-lambda-perf-a55</p>
+  <h1>Running tests</h1>
+  <div class="scenario">
+    <label for="scenario">Example</label>
+    <select id="scenario">
+      <option value="quiet">Empty now, busy two minutes ago</option>
+      <option value="active">Tests running now</option>
+      <option value="stale">Latest check is stale</option>
+    </select>
+  </div>
+  <div class="view">
+    <section class="panel" aria-labelledby="snapshot-title">
+      <h2 id="snapshot-title">Running now</h2>
+      <p id="checked" class="meta muted"></p>
+      <div class="metric"><strong id="running-count"></strong><span id="running-label" class="metric-label"></span></div>
+      <div id="suites"></div>
+    </section>
+    <section class="panel" aria-labelledby="history-title">
+      <div class="section-heading">
+        <h2 id="history-title">Recent workload</h2>
+        <div class="bucket-control">
+          <label class="meta muted" for="history-range">Range</label>
+          <select id="history-range">
+            <option value="15m">Last 15 minutes</option>
+            <option value="3h">Last 3 hours</option>
+            <option value="12h">Last 12 hours</option>
+            <option value="24h">Last 24 hours</option>
+            <option value="3d">Last 3 days</option>
+            <option value="7d">Last 7 days</option>
+          </select>
+          <div class="bucket-options" id="bucket-options" role="group" aria-label="Chart bucket size">
+            <button type="button" data-bucket="1" aria-pressed="true">1 min</button>
+            <button type="button" data-bucket="5" aria-pressed="false">5 min</button>
+          </div>
+        </div>
+      </div>
+      <p id="history-window" class="muted meta"></p>
+      <div class="chart-mode" role="group" aria-label="Chart view">
+        <button type="button" data-mode="load" aria-pressed="true">Absolute load</button>
+        <button type="button" data-mode="share" aria-pressed="false">Percentage share</button>
+        <button type="button" data-mode="both" aria-pressed="false">Load + share</button>
+      </div>
+      <div class="focus-controls">
+        <label class="meta muted" for="task-focus">Focus by task name
+          <input id="task-focus" type="search" placeholder="e.g. speedometer3" autocomplete="off">
+        </label>
+        <label class="meta muted" for="suite-focus">Focus suite
+          <select id="suite-focus"><option value="">All suites</option></select>
+        </label>
+      </div>
+      <div class="chart-scroll">
+        <div id="total-chart" hidden>
+          <p class="chart-label">Total average workers occupied</p>
+          <div class="chart">
+            <div class="axis" aria-hidden="true"><span>5</span><span>0</span></div>
+            <div class="plot plot-total" id="plot-total" role="group" aria-label="Total workers occupied, stacked by suite"></div>
+          </div>
+        </div>
+        <p class="chart-label" id="plot-label">Average workers occupied by suite</p>
+        <div class="chart">
+          <div class="axis" id="suite-axis" aria-hidden="true"></div>
+          <div class="plot" id="plot" role="group" aria-label="Average workers occupied by suite"></div>
+          <div class="ticks clock" aria-hidden="true"><span id="chart-start"></span><span id="chart-mid"></span><span id="chart-end"></span></div>
+        </div>
+      </div>
+      <ul class="legend meta" id="chart-legend" aria-label="Chart legend"></ul>
+      <div class="readout" id="readout" aria-live="polite"></div>
+      <p id="chart-note" class="chart-note meta"></p>
+    </section>
+  </div>
+  <section class="panel runs-panel" aria-labelledby="runs-title">
+    <div class="section-heading">
+      <h2 id="runs-title">Test runs</h2>
+      <div class="runs-controls">
+        <label for="runs-scope">Show</label>
+        <select id="runs-scope">
+          <option value="window">All runs in the selected window</option>
+          <option value="bucket">Selected chart bucket</option>
+          <option value="snapshot">Running at last check</option>
+        </select>
+      </div>
+    </div>
+    <p id="runs-summary" class="meta muted" role="status"></p>
+    <div class="runs-table-wrap">
+      <table class="runs-table" aria-label="Individual test runs with full task names">
+        <thead><tr><th scope="col">Task name</th><th scope="col">Suite</th><th scope="col">Worker</th><th scope="col">Started (UTC)</th><th scope="col">Finished (UTC)</th></tr></thead>
+        <tbody id="runs-body"></tbody>
+      </table>
+      <p class="empty" id="runs-empty" hidden>No test runs in this selection.</p>
+    </div>
+  </section>
+</main>
+<div id="chart-popup" class="preview-tooltip" aria-hidden="true" hidden></div>
+<script>
+  // Seven-day A55 worker-hour totals calibrate the mix. All run intervals here are synthetic.
+  const suites = [
+    {name: "Benchmarks", color: "#8bc9fa", weight: 231, job: "speedometer3-mobile-fenix"},
+    {name: "Mochitest media", color: "#ad9cc7", weight: 295, job: "geckoview-mochitest-media-gpu"},
+    {name: "Startup", color: "#79aaa0", weight: 203, job: "cold-startup-fenix"},
+    {name: "Page load", color: "#d4ad7f", weight: 248, job: "browsertime-tp6m-mobile-fenix"},
+    {name: "Video playback", color: "#73a7ce", weight: 170, job: "browsertime-video-playback-fenix"},
+    {name: "Reftest", color: "#c694a5", weight: 145, job: "geckoview-reftest-2"},
+    {name: "JS jitest", color: "#9caf79", weight: 127, job: "geckoview-jittest-1proc-2"},
+    {name: "Mochitest", color: "#7a86b5", weight: 92, job: "geckoview-mochitest-4"},
+    {name: "Resource and power", color: "#a7c6d2", weight: 74, job: "perftest-android-hw-a55-foreground-resource-fenix"},
+    {name: "Networking", color: "#bb9cde", weight: 14, job: "browsertime-network-bench-firefox"},
+    {name: "Crashtest", color: "#9e837a", weight: 12, job: "geckoview-crashtest"},
+    {name: "Other performance tests", color: "#778995", weight: 3, job: "browsertime-mobile-tooling"},
+    {name: "WebRender", color: "#b2bd9a", weight: 3, job: "geckoview-webrender"},
+  ];
+  const workers = ["pixel6-153", "pixel6-165", "pixel6-173", "pixel6-137", "pixel6-170"];
+  const weight = suites.reduce((total, suite) => total + suite.weight, 0);
+  function sampleSuite(seed) {
+    let remaining = seed % weight;
+    for (const [index, suite] of suites.entries()) {
+      if (remaining < suite.weight) return index;
+      remaining -= suite.weight;
+    }
+  }
+  const earlierJobs = [];
+  for (let wave = 0; wave < 48; wave++) {
+    for (const [lane, worker] of workers.entries()) {
+      const waveStart = -190 - 220 * wave + (wave % 4) * 5 + lane * 4;
+      for (let slot = 0; slot < 2; slot++) {
+        const seed = wave * 197 + lane * 71 + slot * 311;
+        const forcedRareSuite = wave === 5 && slot === 0 && lane < 4;
+        const suite = forcedRareSuite ? 9 + lane : sampleSuite(seed);
+        const start = waveStart + slot * 88;
+        const duration = forcedRareSuite ? 10 : 24 + seed % 55;
+        earlierJobs.push({suite, worker, start, end: start + duration, name: suites[suite].job});
+      }
+    }
+  }
+  const jobs = [
+    ...earlierJobs,
+    {suite: 0, name: "speedometer3-mobile-fenix", worker: "pixel6-153", start: 30, end: 42},
+    {suite: 0, name: "jetstream3-fenix", worker: "pixel6-165", start: 36, end: 42},
+    {suite: 1, name: "geckoview-mochitest-media-gpu", worker: "pixel6-173", start: 37, end: 41.5},
+    {suite: 1, name: "geckoview-mochitest-media-nogpu", worker: "pixel6-137", start: 37, end: 40},
+    {suite: 2, name: "cold-startup-fenix", worker: "pixel6-170", start: 38, end: 42},
+    {suite: 3, name: suites[3].job, worker: "pixel6-165", start: 29, end: 35},
+    {suite: 4, name: suites[4].job, worker: "pixel6-173", start: 32, end: 36},
+    {suite: 5, name: suites[5].job, worker: "pixel6-137", start: 33, end: 37},
+    {suite: 6, name: suites[6].job, worker: "pixel6-170", start: 30, end: 34},
+  ].map(job => ({...job, taskName: "test-android-hw-a55-14-0-aarch64-shippable/opt-" + job.name}));
+  const scenarios = {
+    quiet: {checked: 44, stale: false},
+    active: {checked: 41, stale: false},
+    stale: {checked: 40, stale: true},
+  };
+  const scenarioControl = document.getElementById("scenario");
+  const plot = document.getElementById("plot");
+  const totalPlot = document.getElementById("plot-total");
+  const popup = document.getElementById("chart-popup");
+  const modeButtons = [...document.querySelectorAll("[data-mode]")];
+  const taskFocus = document.getElementById("task-focus");
+  const suiteFocus = document.getElementById("suite-focus");
+  const otherSuites = {name: "All other suites", color: "#59616b"};
+  for (const [index, suite] of suites.entries()) {
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = suite.name;
+    suiteFocus.append(option);
+  }
+  let chartMode = "load";
+  const readout = document.getElementById("readout");
+  const fmt = new Intl.NumberFormat(undefined, {maximumFractionDigits: 1});
+  const runsScope = document.getElementById("runs-scope");
+  const rangeControl = document.getElementById("history-range");
+  const bucketOptions = document.getElementById("bucket-options");
+  const ranges = {
+    "15m": {minutes: 15},
+    "3h": {minutes: 180, bucket: 15},
+    "12h": {minutes: 720, bucket: 30},
+    "24h": {minutes: 1440, bucket: 60},
+    "3d": {minutes: 4320, bucket: 180},
+    "7d": {minutes: 10080, bucket: 420},
+  };
+  let selectedBucket;
+  let shortBucket = 1;
+
+  function clock(minute) {
+    const date = new Date(Date.UTC(2026, 11, 15, 14) + minute * 60000);
+    const time = date.toISOString().slice(11, minute % 1 ? 19 : 16);
+    return date.getUTCDate() === 15 ? time : "Dec " + date.getUTCDate() + ", " + time;
+  }
+
+  function make(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+
+  function getFocus() {
+    const pattern = taskFocus.value.trim();
+    if (pattern) {
+      const needle = pattern.toLowerCase();
+      return {
+        group: {name: 'Matches “' + pattern + '”', color: "#8bc9fa"},
+        other: {...otherSuites, name: "All other tests"},
+        matches: job => job.taskName.toLowerCase().includes(needle),
+      };
+    }
+    if (suiteFocus.value !== "") {
+      const index = Number(suiteFocus.value);
+      return {group: suites[index], other: otherSuites, matches: job => job.suite === index};
+    }
+    return null;
+  }
+
+  function renderSnapshot({checked, stale}) {
+    const focus = getFocus();
+    const allRunning = jobs.filter(job => job.start <= checked && job.end > checked);
+    const running = focus ? allRunning.filter(focus.matches) : allRunning;
+    const checkedLabel = document.getElementById("checked");
+    document.getElementById("snapshot-title").textContent = stale ? "Last known running tests" : "Running now";
+    checkedLabel.textContent = "Last checked " + clock(checked) + " UTC" + (stale ? " · 4 min ago" : " · just now");
+    checkedLabel.classList.toggle("stale", stale);
+    document.getElementById("running-count").textContent = running.length;
+    document.getElementById("running-label").textContent = focus
+      ? "of " + allRunning.length + " running at last check matched"
+      : (stale ? "at last check" : "running at last check");
+    const list = document.getElementById("suites");
+    list.replaceChildren();
+    if (!running.length) {
+      list.append(make("p", focus && allRunning.length ? "No running tests match this focus." : "No tests were running at the last check.", "empty"));
+      return;
+    }
+    for (const [index, suite] of suites.entries()) {
+      const suiteJobs = running.filter(job => job.suite === index);
+      if (!suiteJobs.length) continue;
+      const group = make("section", undefined, "suite");
+      const title = make("h3", suite.name);
+      title.append(make("span", suiteJobs.length));
+      const items = make("ul", undefined, "jobs");
+      for (const job of suiteJobs) {
+        const row = make("li", undefined, "job");
+        const name = make("strong");
+        name.append(make("code", job.name), make("p", job.worker, "muted meta"));
+        row.append(name, make("span", fmt.format(checked - job.start) + "m", "elapsed"));
+        items.append(row);
+      }
+      group.append(title, items);
+      list.append(group);
+    }
+  }
+
+  function renderRuns() {
+    const {checked, stale} = scenarios[scenarioControl.value];
+    const snapshot = runsScope.value === "snapshot";
+    const {from, to} = runsScope.value === "bucket" ? selectedBucket : {from: checked - ranges[rangeControl.value].minutes, to: checked};
+    const focus = getFocus();
+    const matching = jobs.filter(job => !focus || focus.matches(job)).filter(job => snapshot
+      ? job.start <= checked && job.end > checked
+      : job.start < to && job.end > from
+    ).sort((a, b) => b.start - a.start || a.taskName.localeCompare(b.taskName));
+    const interval = snapshot ? "at " + clock(checked) + " UTC"
+      : "overlapping " + clock(from) + "–" + clock(to) + " UTC";
+    const countLabel = matching.length + (matching.length === 1 ? " run" : " runs");
+    const suiteLabel = focus ? " · " + focus.group.name : "";
+    document.getElementById("runs-summary").textContent = countLabel + " " + interval + suiteLabel
+      + (stale ? " · based on the last check" : "");
+    const body = document.getElementById("runs-body");
+    body.replaceChildren();
+    for (const job of matching) {
+      const row = make("tr");
+      const name = make("td");
+      name.append(make("code", job.taskName));
+      row.append(name, make("td", suites[job.suite].name), make("td", job.worker),
+        make("td", clock(job.start), "clock"), make("td", job.end <= checked ? clock(job.end) : "Running at last check", "clock"));
+      body.append(row);
+    }
+    const empty = document.getElementById("runs-empty");
+    empty.textContent = focus ? "No runs match this focus in the selection." : "No test runs in this selection.";
+    empty.hidden = matching.length > 0;
+  }
+
+  function renderHistory({checked, stale}, previousFrom) {
+    const end = checked;
+    const range = ranges[rangeControl.value];
+    const start = end - range.minutes;
+    const bucket = range.bucket ?? shortBucket;
+    bucketOptions.hidden = Boolean(range.bucket);
+    const windowLabel = clock(start) + "–" + clock(end) + " UTC";
+    document.getElementById("history-window").textContent = windowLabel + (stale ? " · ends at the last check" : "");
+    document.getElementById("chart-start").textContent = clock(start);
+    document.getElementById("chart-mid").textContent = clock(start + range.minutes / 2);
+    document.getElementById("chart-end").textContent = clock(end);
+    const grain = bucket >= 60 ? bucket / 60 + "h" : bucket + " min";
+    document.getElementById("chart-note").textContent = range.bucket
+      ? "Each bar is a " + grain + " average. Short bursts can disappear into the average."
+      : "For example, 1 worker occupied for 2 minutes contributes 0.4 to a 5-minute bucket.";
+    const showShare = chartMode !== "load";
+    const showBoth = chartMode === "both";
+    const focus = getFocus();
+    const groups = focus ? [focus.group, focus.other] : suites;
+    document.getElementById("total-chart").hidden = !showBoth;
+    const axis = document.getElementById("suite-axis");
+    axis.replaceChildren(...[5, 4, 3, 2, 1, 0].map(tick => make("span", showShare ? (tick * 20) + "%" : tick)));
+    const measure = showShare ? "Share of worker time" : "Average workers occupied";
+    const plotLabel = focus ? measure + " · " + focus.group.name + " and all others" : measure + " by suite";
+    document.getElementById("plot-label").textContent = plotLabel;
+    plot.setAttribute("aria-label", plotLabel);
+    popup.hidden = true;
+    plot.replaceChildren();
+    totalPlot.replaceChildren();
+    const bins = [];
+    const visibleSuites = new Set();
+
+    function inspect(bin, anchor) {
+      selectedBucket = bin;
+      for (const current of bins) {
+        for (const bar of current.bars) bar.setAttribute("aria-pressed", String(current === bin));
+      }
+      const totalLabel = fmt.format(bin.total) + " average workers occupied";
+      readout.replaceChildren(make("strong", bin.label + " · " + totalLabel),
+        make("span", bin.details.join(" · ") || "No observed worker time in this bucket.", "muted meta"));
+      if (runsScope.value === "bucket") renderRuns();
+      if (!anchor) return;
+      popup.replaceChildren(make("strong", bin.label), make("span", totalLabel, "muted"),
+        ...bin.details.map(detail => make("span", detail)));
+      popup.hidden = false;
+      const mark = anchor.getBoundingClientRect();
+      const {width, height} = popup.getBoundingClientRect();
+      const left = mark.right + 10 + width <= innerWidth - 8 ? mark.right + 10 : mark.left - width - 10;
+      const top = mark.top - height - 10 >= 8 ? mark.top - height - 10 : mark.bottom + 10;
+      popup.style.left = Math.max(8, Math.min(left, innerWidth - width - 8)) + "px";
+      popup.style.top = Math.max(8, Math.min(top, innerHeight - height - 8)) + "px";
+    }
+
+    function addBar(container, bin, segments, overviewBar = false) {
+      const bar = make("button", undefined, "bar");
+      bar.type = "button";
+      if (overviewBar) bar.tabIndex = -1;
+      bar.setAttribute("aria-label", bin.label + ", " + fmt.format(bin.total) + " average workers occupied. " + bin.details.join(". "));
+      for (const {height, color} of segments) {
+        if (!height) continue;
+        const segment = make("span", undefined, "segment");
+        segment.style.height = height + "%";
+        if (color) segment.style.setProperty("--series", color);
+        bar.append(segment);
+      }
+      bar.addEventListener("click", () => inspect(bin, bar));
+      bar.addEventListener("mouseenter", () => inspect(bin, bar));
+      bar.addEventListener("focus", () => inspect(bin, bar));
+      bar.addEventListener("mouseleave", () => { popup.hidden = true; });
+      bar.addEventListener("blur", () => { popup.hidden = true; });
+      bin.bars.push(bar);
+      container.append(bar);
+    }
+
+    for (let from = start; from < end; from += bucket) {
+      const to = from + bucket;
+      const displayed = groups.map(() => 0);
+      for (const job of jobs) {
+        const overlap = Math.min(to, job.end) - Math.max(from, job.start);
+        if (overlap <= 0) continue;
+        const group = focus ? Number(!focus.matches(job)) : job.suite;
+        displayed[group] += overlap / bucket;
+      }
+      const total = displayed.reduce((sum, average) => sum + average, 0);
+      const details = displayed.flatMap((average, index) => {
+        if (average) visibleSuites.add(index);
+        if (!total || (!average && !(focus !== null && index === 0))) return [];
+        const share = fmt.format(100 * average / total);
+        return [groups[index].name + " " + share + "% · " + fmt.format(average) + (average === 1 ? " worker" : " workers")];
+      });
+      const bin = {label: clock(from) + "–" + clock(to) + " UTC", details, total, from, to, bars: []};
+      bins.push(bin);
+      const segments = scale => displayed.map((average, index) => ({
+        height: 100 * average / scale, color: groups[index].color,
+      }));
+      addBar(plot, bin, segments(showShare ? total || 1 : 5));
+      if (showBoth) addBar(totalPlot, bin, segments(5), true);
+    }
+    document.getElementById("chart-legend").replaceChildren(...groups.flatMap((suite, index) => {
+      if (focus === null && !visibleSuites.has(index)) return [];
+      const item = make("li", suite.name);
+      item.style.setProperty("--series", suite.color);
+      return [item];
+    }));
+    const previous = bins.find(bin => bin.from === previousFrom);
+    const busiest = bins.reduce((best, bin) => bin.total > best.total ? bin : best);
+    inspect(previous ?? busiest);
+  }
+
+  function render() {
+    const scenario = scenarios[scenarioControl.value];
+    renderSnapshot(scenario);
+    renderHistory(scenario);
+    if (runsScope.value !== "bucket") renderRuns();
+  }
+  scenarioControl.addEventListener("change", render);
+  rangeControl.addEventListener("change", () => {
+    renderHistory(scenarios[scenarioControl.value]);
+    if (runsScope.value !== "bucket") renderRuns();
+  });
+  runsScope.addEventListener("change", renderRuns);
+  document.addEventListener("keydown", event => { if (event.key === "Escape") popup.hidden = true; });
+  function setChartMode(mode) {
+    chartMode = mode;
+    for (const choice of modeButtons) choice.setAttribute("aria-pressed", String(choice.dataset.mode === mode));
+  }
+  for (const button of modeButtons) {
+    button.addEventListener("click", () => {
+      setChartMode(button.dataset.mode);
+      renderHistory(scenarios[scenarioControl.value], selectedBucket?.from);
+    });
+  }
+  function updateFocus() {
+    if (getFocus() && chartMode === "load") setChartMode("both");
+    const scenario = scenarios[scenarioControl.value];
+    renderSnapshot(scenario);
+    renderHistory(scenario, selectedBucket?.from);
+    if (runsScope.value !== "bucket") renderRuns();
+  }
+  suiteFocus.addEventListener("change", () => {
+    if (suiteFocus.value !== "") taskFocus.value = "";
+    updateFocus();
+  });
+  taskFocus.addEventListener("input", () => {
+    if (taskFocus.value.trim()) suiteFocus.value = "";
+    updateFocus();
+  });
+  for (const control of document.querySelectorAll("[data-bucket]")) {
+    control.addEventListener("click", () => {
+      shortBucket = Number(control.dataset.bucket);
+      for (const button of document.querySelectorAll("[data-bucket]")) {
+        button.setAttribute("aria-pressed", String(button === control));
+      }
+      renderHistory(scenarios[scenarioControl.value]);
+    });
+  }
+  render();
+</script>
+</body>
+</html>
